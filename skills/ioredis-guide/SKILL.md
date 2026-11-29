@@ -189,6 +189,9 @@ await sub.punsubscribe('news.*'); // no argument: all patterns
 
 - Binary: `publish()` takes a `String` or `Uint8List`. Use `onMessageBytes` and `onPatternMessageBytes` to get the exact bytes. A subscriber can have both a text and a bytes callback.
 - If `onPatternMessage` is not set, `onMessage` is called for pattern messages.
+- Two or more subscribers on the same channel or pattern all get each message.
+- A callback that throws (sync or async) sends its error to `RedisOptions.onError`. The other callbacks still run.
+- `subscribe(['a', 'b'])` and `psubscribe([...])` throw a `RedisError` when Redis refuses them, like `NOPERM` for an ACL user.
 - Channel names and patterns do NOT get `keyPrefix`.
 - After a lost connection, the client reconnects and subscribes again to the same channels and patterns.
 

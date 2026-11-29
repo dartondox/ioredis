@@ -1,3 +1,7 @@
+## Unreleased
+
+- The AI agent skill (ioredis-guide) now covers many subscribers on one channel or pattern, errors from subscriber callbacks, and `subscribe` errors like `NOPERM`.
+
 ## 3.2.2
 
 - Fix: two `subscribe(list)` calls with the same `List` (for example a `const`

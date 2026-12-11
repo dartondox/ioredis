@@ -17,6 +17,9 @@ void main() {
     expect(await redis.get('a'), '1');
     expect(seen, contains('SET $prefix:a 1 true'));
     expect(seen, contains('GET $prefix:a true'));
+    seen.clear();
+    await redis.pipeline().set('b', '2').get('b').exec();
+    expect(seen, <String>['SET $prefix:b 2 true', 'GET $prefix:b true']);
     RedisConnection.commandListener = (List<Object> c, Duration d) =>
         throw StateError('x');
     expect(await redis.get('a'), '1');

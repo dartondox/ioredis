@@ -45,7 +45,9 @@ typedef RedisCommandListener = void Function(
 
 class RedisConnection {
   /// Called after each [sendCommand] of every connection ends (also when
-  /// it fails), with the command and its time, eg. for a debug tool. It
+  /// it fails), with the command and its time, eg. for a debug tool. For
+  /// [sendPipeline] it is called once for each command, with the time of
+  /// the whole pipeline. It
   /// runs in the zone of the caller. An error in it is dropped. Null by
   /// default: then the cost is one null check.
   static RedisCommandListener? commandListener;
@@ -676,7 +678,22 @@ class RedisConnection {
         if (_isBlocking(c)) blocking = true;
       }
     }
-    return await _send(null, commands, commands.length, blocking);
+    RedisCommandListener? listener = commandListener;
+    if (listener == null) {
+      return await _send(null, commands, commands.length, blocking);
+    }
+    Stopwatch watch = Stopwatch()..start();
+    try {
+      return await _send(null, commands, commands.length, blocking);
+    } finally {
+      for (List<String> command in commands) {
+        try {
+          listener(command, watch.elapsed);
+        } catch (_) {
+          // a listener never fails the pipeline
+        }
+      }
+    }
   }
 
   /// Send one command, or many commands as one pipeline.

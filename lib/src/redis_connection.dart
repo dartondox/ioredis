@@ -36,7 +36,22 @@ class _PendingReply {
   _PendingReply(this.expected, this.isPipeline, this.blocking);
 }
 
+/// a function that gets each command and its time, see
+/// [RedisConnection.commandListener]
+typedef RedisCommandListener = void Function(
+  List<Object> command,
+  Duration elapsed,
+);
+
 class RedisConnection {
+  /// Called after each [sendCommand] of every connection ends (also when
+  /// it fails), with the command and its time, eg. for a debug tool. For
+  /// [sendPipeline] it is called once for each command, with the time of
+  /// the whole pipeline. It
+  /// runs in the zone of the caller. An error in it is dropped. Null by
+  /// default: then the cost is one null check.
+  static RedisCommandListener? commandListener;
+
   /// Redis option
   RedisOptions option = defaultRedisOptions;
 
@@ -614,12 +629,35 @@ class RedisConnection {
   /// await redis.sendCommand(['GET', 'foo']);
   /// ```
   Future<dynamic> sendCommand(List<Object> commandList) {
+    RedisCommandListener? listener = commandListener;
+    if (listener != null) return _sendTold(commandList, listener);
     return _send(
       commandList,
       null,
       _expectedReplies(commandList),
       _isBlocking(commandList),
     );
+  }
+
+  Future<dynamic> _sendTold(
+    List<Object> commandList,
+    RedisCommandListener listener,
+  ) async {
+    Stopwatch watch = Stopwatch()..start();
+    try {
+      return await _send(
+        commandList,
+        null,
+        _expectedReplies(commandList),
+        _isBlocking(commandList),
+      );
+    } finally {
+      try {
+        listener(commandList, watch.elapsed);
+      } catch (_) {
+        // a listener never fails the command
+      }
+    }
   }
 
   /// Send many commands in one write and wait for all replies.
@@ -640,7 +678,22 @@ class RedisConnection {
         if (_isBlocking(c)) blocking = true;
       }
     }
-    return await _send(null, commands, commands.length, blocking);
+    RedisCommandListener? listener = commandListener;
+    if (listener == null) {
+      return await _send(null, commands, commands.length, blocking);
+    }
+    Stopwatch watch = Stopwatch()..start();
+    try {
+      return await _send(null, commands, commands.length, blocking);
+    } finally {
+      for (List<String> command in commands) {
+        try {
+          listener(command, watch.elapsed);
+        } catch (_) {
+          // a listener never fails the pipeline
+        }
+      }
+    }
   }
 
   /// Send one command, or many commands as one pipeline.

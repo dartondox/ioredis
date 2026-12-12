@@ -1,4 +1,4 @@
-## Unreleased
+## 3.2.3
 
 - New: `RedisConnection.commandListener`, a function that gets each command of `sendCommand` and `sendPipeline` and its time, also when it fails. Null by default: then the cost is one null check.
 - The AI agent skill (ioredis-guide) now covers many subscribers on one channel or pattern, errors from subscriber callbacks, and `subscribe` errors like `NOPERM`.

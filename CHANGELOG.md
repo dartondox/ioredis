@@ -1,4 +1,4 @@
-## Unreleased
+## 3.2.4
 
 - Fix: a failed connect gave `onError` a `SocketException` without its `osError`. Now the error keeps the `OSError`, so the text shows the cause and the error number, for example `(OS Error: Connection refused, errno = 61)`.
 

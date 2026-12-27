@@ -84,6 +84,35 @@ void main() {
       expect(p.feed(bytes.sublist(7)), <dynamic>[text]);
     });
 
+    test('text of each size is the same as utf8.decode, also bad UTF-8', () {
+      List<List<int>> units = <List<int>>[
+        for (String s in <String>['a', 'é', '高', '🎉', '\uFEFF', 'aé高🎉'])
+          utf8.encode(s),
+        <int>[0xff],
+        <int>[0x61, 0xe9, 0xab], // a cut character
+        <int>[0xed, 0xa0, 0x80], // half of a surrogate pair
+      ];
+      for (List<int> unit in units) {
+        for (int n in <int>[0, 1, 31, 32, 33, 63, 64, 65, 300, 5000]) {
+          for (int pad = 0; pad < 3; pad++) {
+            List<int> body = <int>[
+              for (int i = 0; i < pad; i++) 0x78,
+              for (int i = 0; i < n; i++) ...unit,
+            ];
+            List<dynamic> out = RedisParser().feed(<int>[
+              ...b('\$${body.length}\r\n'),
+              ...body,
+              13,
+              10,
+            ]);
+            expect(out, <dynamic>[
+              utf8.decode(body, allowMalformed: true),
+            ], reason: '$unit $n $pad');
+          }
+        }
+      }
+    });
+
     test('errors, top level and inside arrays', () {
       RedisParser p = RedisParser();
       List<dynamic> out = p.feed(

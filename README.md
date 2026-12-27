@@ -9,6 +9,16 @@ dependencies:
   ioredis: ^3.2.0
 ```
 
+## Compile your app
+
+This package has a native library. Thus `dart compile exe` does not work. Use `dart build cli`:
+
+```sh
+dart build cli -t bin/main.dart
+```
+
+`dart run` works as before.
+
 ## Features
 
 - Support Pub/Sub

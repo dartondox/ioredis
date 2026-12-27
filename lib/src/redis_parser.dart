@@ -1,6 +1,6 @@
-import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:dox_convert/dox_convert.dart';
 import 'package:ioredis/src/redis_error.dart';
 
 /// An array that still waits for some of its items.

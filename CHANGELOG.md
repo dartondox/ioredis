@@ -1,3 +1,9 @@
+## Unreleased
+
+- Changed: `dart compile exe` does not work with this package any more. Use `dart build cli`. The cause is the native library of `dox_convert`. `dart run` works as before.
+- Faster: a text of 64 characters or more uses the UTF-8 code of `dox_convert`. On a local test (Linux, AOT), a value of 1,000 characters is approximately 2 times faster to write. It is approximately 4 to 6 times faster to read. Shorter text is not slower.
+- This package now depends on `dox_convert`.
+
 ## 3.2.4
 
 - Fix: a failed connect gave `onError` a `SocketException` without its `osError`. Now the error keeps the `OSError`, so the text shows the cause and the error number, for example `(OS Error: Connection refused, errno = 61)`.

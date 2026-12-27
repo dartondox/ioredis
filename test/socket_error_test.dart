@@ -282,6 +282,58 @@ void main() {
     redis.connection.destroy();
   });
 
+  test('a refused connect keeps the OS error in onError', () async {
+    ServerSocket closed = await ServerSocket.bind(
+      InternetAddress.loopbackIPv4,
+      0,
+    );
+    int port = closed.port;
+    await closed.close();
+
+    List<Object> reported = <Object>[];
+    Redis redis = Redis(
+      RedisOptions(
+        port: port,
+        retryStrategy: (int times) => Duration(milliseconds: 10),
+        onError: (dynamic e) => reported.add(e as Object),
+      ),
+    );
+    unawaited(redis.get('x').then((_) {}, onError: (Object _) {}));
+    for (int i = 0; i < 100 && reported.isEmpty; i++) {
+      await Future<void>.delayed(Duration(milliseconds: 20));
+    }
+    await redis.disconnect();
+
+    SocketException error = reported.first as SocketException;
+    expect(error.osError, isNotNull);
+    expect(error.osError!.errorCode, isNot(0));
+    expect('$error', contains('OS Error'));
+    expect(error.port, port);
+  });
+
+  test('an OSError during connect keeps its error number', () async {
+    ServerSocket good = await ServerSocket.bind(
+      InternetAddress.loopbackIPv4,
+      0,
+    );
+    addTearDown(good.close);
+    good.listen(_answerClient);
+
+    List<Object> reported = <Object>[];
+    Redis redis = Redis(
+      RedisOptions(
+        port: good.port,
+        retryStrategy: (int times) => Duration(milliseconds: 10),
+        onError: (dynamic e) => reported.add(e as Object),
+      ),
+    )..setSocket(_ResetSocket());
+
+    expect(await redis.get('x').timeout(Duration(seconds: 5)), 'back');
+    SocketException error = reported.single as SocketException;
+    expect(error.osError?.errorCode, 54);
+    redis.connection.destroy();
+  });
+
   test('a server that drops every client does not crash the app', () async {
     ServerSocket bad = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
     bad.listen(_dropClient);

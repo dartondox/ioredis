@@ -1,3 +1,7 @@
+## Unreleased
+
+- Fix: a failed connect gave `onError` a `SocketException` without its `osError`. Now the error keeps the `OSError`, so the text shows the cause and the error number, for example `(OS Error: Connection refused, errno = 61)`.
+
 ## 3.2.3
 
 - New: `RedisConnection.commandListener`, a function that gets each command of `sendCommand` and `sendPipeline` and its time, also when it fails. Null by default: then the cost is one null check.

@@ -274,12 +274,16 @@ class RedisConnection {
         if (!_shouldReconnect) return;
 
         if (error is SocketException) {
-          _reportSocketError(_socketError(error.message));
+          /// Keep the OS error: it has the cause and the error number
+          /// also when the message has not (`Cannot connect`).
+          _reportSocketError(
+            _socketError(error.message, osError: error.osError),
+          );
         } else if (error is OSError) {
           /// When the server resets the connection during connect,
           /// Socket.connect or setOption can throw a plain OSError.
           /// It is a network error too, so try again.
-          _reportSocketError(_socketError(error.message));
+          _reportSocketError(_socketError(error.message, osError: error));
         } else if (_isTemporary(error)) {
           /// The server is not ready yet, like LOADING after a restart.
           /// Try again with the normal backoff.
@@ -997,9 +1001,10 @@ class RedisConnection {
   /// option.host can be a hostname like `localhost` or `redis`.
   /// InternetAddress() only takes an IP address and throws for a hostname,
   /// so use tryParse. It gives null for a hostname.
-  SocketException _socketError(String message) {
+  SocketException _socketError(String message, {OSError? osError}) {
     return SocketException(
       message,
+      osError: osError,
       address: InternetAddress.tryParse(option.host),
       port: option.port,
     );

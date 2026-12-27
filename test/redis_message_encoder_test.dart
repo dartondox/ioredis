@@ -260,7 +260,8 @@ void main() {
 
       RedisMessageEncoder e = RedisMessageEncoder();
       for (int i = 0; i < 4000; i++) {
-        String s = make(r.nextInt(40));
+        // both sides of 64 units
+        String s = make(r.nextInt(130));
         e.write(s);
         expect(e.takeBytes(), ref(s), reason: 'units: ${s.codeUnits}');
       }

@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import 'package:dox_convert/dox_utf8.dart';
+
 /// Writes RESP commands into one growing byte buffer.
 /// The buffer is reused, so encoding a command does not allocate
 /// new lists in the common case.
@@ -10,6 +12,12 @@ class RedisMessageEncoder {
   /// command does not keep its memory for ever. Batches up to this size
   /// keep their buffer and do not grow it again each time.
   static const int _keepLimit = 256 * 1024;
+
+  /// Between these many UTF-16 units, [DoxUtf8] is faster than the loops
+  /// here, also with the copy of its bytes. Above 1 MiB it uses the SDK,
+  /// which is slower than the loops.
+  static const int _fastFrom = 64;
+  static const int _fastTo = 1024 * 1024;
 
   /// Above this many UTF-16 units, count the exact UTF-8 size before
   /// reserving space. Below it, the 3 bytes per unit worst case is fine.
@@ -95,6 +103,9 @@ class RedisMessageEncoder {
 
   void _writeBulk(String value) {
     int n = value.length;
+    if (n >= _fastFrom && n <= _fastTo) {
+      return _writeBulkBytes(DoxUtf8.encode(value));
+    }
     // Fast path: ASCII text is copied byte by byte, no utf8.encode.
     _ensure(n + 24);
     int start = _length;

@@ -1,13 +1,13 @@
 name: ioredis
 description: Redis driver for dart
-version: 3.2.4
+version: 3.3.0
 repository: https://github.com/dartondox/ioredis
 
 environment:
   sdk: ^3.13.0
 
 dependencies:
-  dox_convert: '>=0.0.1 <0.2.0'
+  dox_convert: ^0.1.0
 
 dev_dependencies:
   lints: ^6.1.0
